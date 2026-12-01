@@ -1,41 +1,159 @@
-// match-results.js — 12: نتائج المطابقة المحتملة
+
 (function (App) {
-"use strict";
+  "use strict";
 
-const { esc } = App;
-const { getReport, getMatches } = App;
-const { reportCard } = App;
+  const { esc } = App;
 
-const title = "المطابقات المحتملة";
+  const {
+    getMyItem,
+    getMyItemMatches,
+  } = App;
 
-async function render(container, { id }) {
-  container.innerHTML = `<p class="muted">جارٍ البحث عن مطابقات…</p>`;
+  const title = "المطابقات المحتملة";
 
-  let report, matches;
-  try {
-    [report, matches] = await Promise.all([getReport(id), getMatches(id)]);
-  } catch (err) {
-    container.innerHTML = `<div class="card err">${esc(err.message)}</div>`;
-    return;
+  function renderMatchCard(match) {
+    const item = match.item;
+
+    if (!item) return "";
+
+    const score = match.overall_score;
+
+    const hasScore =
+      score !== null &&
+      score !== undefined &&
+      Number.isFinite(Number(score));
+
+    const scoreValue = hasScore
+      ? Math.min(100, Math.max(0, Number(score)))
+      : null;
+
+    const imageHtml = item.image_url
+      ? `
+        <div class="th">
+          <img
+            src="${esc(item.image_url)}"
+            alt="${esc(item.title)}"
+          >
+        </div>
+      `
+      : `<div class="th">📦</div>`;
+
+    return `
+      <div class="card report-card">
+
+        ${imageHtml}
+
+        <span class="tag ${esc(item.report_type)}">
+          ${item.report_type === "lost" ? "مفقود" : "موجود"}
+        </span>
+
+        <h3>${esc(item.title)}</h3>
+
+        <div class="muted">
+          الفئة: ${esc(item.category)}
+        </div>
+
+        <div class="muted">
+          اللون: ${esc(item.color_primary)}
+        </div>
+
+        <div class="muted">
+          المحافظة: ${esc(item.governorate)}
+        </div>
+
+        <div class="muted">
+          التاريخ: ${esc(item.event_date)}
+        </div>
+
+        ${
+          hasScore
+            ? `
+              <div class="bar2">
+                <i style="width:${scoreValue}%"></i>
+              </div>
+
+              <b class="score">
+                نسبة التطابق: ${scoreValue}٪
+              </b>
+            `
+            : `
+              <div class="muted">
+                نسبة التطابق غير متاحة حالياً.
+              </div>
+            `
+        }
+
+      </div>
+    `;
   }
 
-  const cards = matches.map(({ report: m, score }) => reportCard(m, `
-    <div class="bar2"><i style="width:${Number(score)}%"></i></div>
-    <b class="score">نسبة التطابق ${Number(score)}٪</b>`)).join("");
+  async function render(container, { id }) {
+    container.innerHTML =
+      `<p class="muted">جارٍ البحث عن مطابقات...</p>`;
 
-  container.innerHTML = `
-    <div class="page-box full">
-      <h1>🎯 المطابقات المحتملة</h1>
-      <div class="muted">أغراض قريبة من مواصفات: <b>${esc(report.title)}</b></div>
-      <div class="grid spaced">
-        ${cards || `<p class="muted">لا توجد مطابقات حالياً، وسنُشعرك فور ظهور غرض مشابه.</p>`}
-      </div>
-      <div class="actions-row">
-        <a class="btn line" href="#/search">🔎 توسيع البحث</a>
-        <a class="btn" href="#/reports/${esc(id)}">رجوع للبلاغ</a>
-      </div>
-    </div>`;
-}
+    let report;
+    let matchesResponse;
 
-(App.views = App.views || {}).matchResults = { title, render };
+    try {
+      [report, matchesResponse] = await Promise.all([
+        getMyItem(id),
+        getMyItemMatches(id, {
+          page: 1,
+          page_size: 20,
+        }),
+      ]);
+
+    } catch (error) {
+      container.innerHTML =
+        `<div class="card err">${esc(error.message)}</div>`;
+      return;
+    }
+
+    const matches = matchesResponse.items || [];
+
+    const cards = matches
+      .map(renderMatchCard)
+      .join("");
+
+    container.innerHTML = `
+      <div class="page-box full">
+
+        <h1>🎯 المطابقات المحتملة</h1>
+
+        <div class="muted">
+          أغراض قريبة من مواصفات:
+          <strong>${esc(report.title)}</strong>
+        </div>
+
+        <div class="note">
+          عدد النتائج: ${Number(matchesResponse.total || 0)}
+        </div>
+
+        <div class="grid spaced">
+          ${
+            cards ||
+            `
+              <p class="muted">
+                لا توجد مطابقات حالياً.
+                ستظهر النتائج عند توفر أغراض مشابهة.
+              </p>
+            `
+          }
+        </div>
+
+        <div class="actions-row">
+          <a class="btn" href="#/reports/${encodeURIComponent(id)}">
+            رجوع للبلاغ
+          </a>
+        </div>
+
+      </div>
+    `;
+  }
+
+  (App.views = App.views || {}).matchResults = {
+    title,
+    render,
+  };
+
 })(window.App = window.App || {});
