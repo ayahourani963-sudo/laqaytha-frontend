@@ -1,55 +1,129 @@
-// close-report.js — 10: إغلاق البلاغ ("تم الحل" أو "مغلق")
+
 (function (App) {
-"use strict";
+  "use strict";
 
-const { $, esc, navigate, showToast } = App;
-const { getReport, setReportStatus } = App;
+  const {
+    $,
+    esc,
+    navigate,
+    showToast,
+  } = App;
 
-const title = "إغلاق البلاغ";
+  const {
+    getMyItem,
+    updateMyItemStatus,
+  } = App;
 
-async function render(container, { id }) {
-  container.innerHTML = `<p class="muted">جارٍ التحميل…</p>`;
+  const title = "إغلاق البلاغ";
 
-  let report;
-  try {
-    report = await getReport(id);
-  } catch (err) {
-    container.innerHTML = `<div class="card err">${esc(err.message)}</div>`;
-    return;
+  async function render(container, { id }) {
+    container.innerHTML =
+      `<p class="muted">جارٍ تحميل البلاغ...</p>`;
+
+    let report;
+
+    try {
+      report = await getMyItem(id);
+    } catch (error) {
+      container.innerHTML =
+        `<div class="card err">${esc(error.message)}</div>`;
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="page-box">
+
+        <h1>🔒 إغلاق البلاغ</h1>
+
+        <div class="muted">
+          ${esc(report.title)}
+        </div>
+
+        <form id="close-form">
+
+          <p>اختاري الحالة المناسبة:</p>
+
+          <label class="choice">
+            <input
+              type="radio"
+              name="status"
+              value="claimed"
+              required
+            >
+            🤝 تم الاتفاق على استرجاع الغرض
+          </label>
+
+          <label class="choice">
+            <input
+              type="radio"
+              name="status"
+              value="closed"
+              required
+            >
+            🔒 إغلاق البلاغ دون متابعة
+          </label>
+
+          <div class="note">
+            يمكنكِ إعادة فتح البلاغ لاحقاً بتغيير حالته
+            إلى مفتوح.
+          </div>
+
+          <div
+            class="err"
+            id="close-error"
+            role="alert"
+          ></div>
+
+          <button class="btn full" type="submit">
+            تأكيد
+          </button>
+
+          <a
+            class="btn line full center"
+            href="#/reports/${encodeURIComponent(id)}"
+          >
+            إلغاء
+          </a>
+
+        </form>
+      </div>
+    `;
+
+    const form = $("#close-form", container);
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const status = form.elements.status.value;
+      const button = form.querySelector(
+        'button[type="submit"]'
+      );
+
+      button.disabled = true;
+
+      try {
+        await updateMyItemStatus(id, status);
+
+        showToast(
+          status === "claimed"
+            ? "تم تحديث الحالة: تم الاتفاق على الاسترجاع"
+            : "تم إغلاق البلاغ"
+        );
+
+        navigate(`/reports/${id}`);
+
+      } catch (error) {
+        $("#close-error", container).textContent =
+          error.message;
+
+        button.disabled = false;
+      }
+    });
   }
 
-  container.innerHTML = `
-    <div class="page-box">
-      <h1>🔒 إغلاق البلاغ</h1>
-      <div class="muted">${esc(report.title)}</div>
-      <form id="close-form">
-        <label class="choice"><input type="radio" name="status" value="solved" checked> ✅ تم الحل – استرجعت الغرض أو سُلِّم لصاحبه</label>
-        <label class="choice"><input type="radio" name="status" value="closed"> 🔒 مغلق – لا أرغب بمتابعة البلاغ</label>
-        <label for="note">ملاحظة (اختياري)</label>
-        <textarea id="note" name="note" rows="2"></textarea>
-        <div class="note">بعد الإغلاق لن يظهر البلاغ في نتائج المطابقة.</div>
-        <div class="err" id="close-error" role="alert"></div>
-        <button class="btn full" type="submit">تأكيد</button>
-        <a class="btn line full center" href="#/reports/${esc(id)}">إلغاء</a>
-      </form>
-    </div>`;
+  (App.views = App.views || {}).closeReport = {
+    title,
+    render,
+  };
 
-  const form = $("#close-form", container);
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const status = form.status.value;
-    const button = $("button[type=submit]", form);
-    button.disabled = true;
-    try {
-      await setReportStatus(id, status, form.note.value.trim());
-      showToast(status === "solved" ? "تم تحديث الحالة: تم الحل 🎉" : "تم إغلاق البلاغ");
-      navigate(`/reports/${id}`);
-    } catch (err) {
-      $("#close-error", container).textContent = err.message;
-      button.disabled = false;
-    }
-  });
-}
-
-(App.views = App.views || {}).closeReport = { title, render };
 })(window.App = window.App || {});
