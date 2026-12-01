@@ -14,23 +14,44 @@ class ApiError extends Error {
 }
 
 async function request(method, path, body) {
-  const headers = { "Content-Type": "application/json" };
+  const headers = {};
   const session = getSession();
   if (session?.token) headers.Authorization = `Bearer ${session.token}`;
 
+  let requestBody;
+    // إذا كان FormData فلا نحوله إلى JSON
+    if (body instanceof FormData) {
+      requestBody = body;
+    } else if (body !== undefined && body !== null) {
+      headers["Content-Type"] = "application/json";
+      requestBody = JSON.stringify(body);
+    }
+
   let res;
   try {
-    res = await fetch(CONFIG.API_BASE_URL + path, {
-      method, headers, body: body ? JSON.stringify(body) : undefined,
+    res = await fetch(
+      `${CONFIG.API_BASE_URL}${path}`,
+      {
+      method, headers, body: requestBody,
     });
-  } catch {
+  } catch (error) {
     throw new ApiError("تعذّر الاتصال بالخادم. تحقق من الاتصال وحاول مجدداً.");
   }
 
-  const data = res.status === 204 ? null : await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(data?.message || "حدث خطأ غير متوقع.", res.status);
-  return data;
-}
+  const result = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      const message =
+        result?.message ||
+        result?.detail ||
+        result?.errors?.[0]?.message ||
+        "حدث خطأ أثناء تنفيذ الطلب.";
+
+      throw new ApiError(message, response.status);
+    }
+
+    return result;
+  }
 
 const api = {
   get: (path) => request("GET", path),
