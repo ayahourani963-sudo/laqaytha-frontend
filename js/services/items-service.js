@@ -29,8 +29,6 @@
 
       image: firstImage?.image_path ?? null,
 
-      isOwner: true,
-
       // لا يوجد Endpoint مستقل للمستجدات
       updates: [],
     };
