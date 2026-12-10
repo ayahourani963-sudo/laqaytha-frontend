@@ -153,9 +153,11 @@
           img.src = objectUrl;
           img.alt = "صورة البلاغ الحالية";
 
-          img.style.width = "110px";
-          img.style.height = "110px";
-          img.style.objectFit = "cover";
+          img.style.width = "100%";
+          img.style.maxwidth = "300px";
+          img.style.height = "auto";
+          img.style.maxheight = "300px";
+          img.style.objectFit = "contain";
           img.style.borderRadius = "10px";
           img.style.margin = "5px";
 
