@@ -18,6 +18,8 @@
 
     const firstImage = item.images?.[0];
 
+    isOwner: true,
+
     return {
       ...item,
 
