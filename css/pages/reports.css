@@ -11,3 +11,18 @@
 
 .info-grid { display: grid; gap: 10px; margin: 12px 0; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 .info-grid .q { margin: 0; }
+/* عرض صورة البلاغ كاملة في صفحة التفاصيل دون قص */
+.page-box.full > .th {
+  height: auto !important;
+  min-height: 230px;
+  max-height: 520px;
+  overflow: hidden;
+}
+
+.page-box.full > .th img {
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+  object-fit: contain;
+  display: block;
+}
