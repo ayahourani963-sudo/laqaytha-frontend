@@ -1,9 +1,10 @@
 // signup.js — 01: إنشاء حساب جديد
+// الخطوة 1 هنا (POST /auth/register) ثم ننتقل إلى #/verify-email لإدخال الرمز المرسل للبريد.
 (function (App) {
 "use strict";
 
-const { $, esc, GOVERNORATES, navigate, setSession, isEmail, isSyrianPhone } = App;
-const { showToast } = App;
+const { $, navigate, isEmail, isSyrianPhone } = App;
+const { showToast, setBusy } = App;
 const { signUp } = App;
 
 const title = "إنشاء حساب جديد";
@@ -18,15 +19,11 @@ function render(container) {
           <div><label for="firstName">الاسم الأول</label><input id="firstName" name="firstName" autocomplete="given-name"></div>
           <div><label for="lastName">الكنية</label><input id="lastName" name="lastName" autocomplete="family-name"></div>
         </div>
-        <div class="row">
-          <div><label for="phone">رقم الهاتف</label><input id="phone" name="phone" class="ltr" type="tel" inputmode="tel" placeholder="09XXXXXXXX"></div>
-          <div><label for="email">البريد الإلكتروني <span class="muted">(اختياري)</span></label><input id="email" name="email" class="ltr" type="email" placeholder="name@mail.com"></div>
-        </div>
-        <label for="governorate">المحافظة</label>
-        <select id="governorate" name="governorate">
-          <option value="">اختر المحافظة</option>
-          ${GOVERNORATES.map((g) => `<option>${esc(g)}</option>`).join("")}
-        </select>
+        <label for="email">البريد الإلكتروني</label>
+        <input id="email" name="email" class="ltr" type="email" autocomplete="email" placeholder="name@mail.com">
+        <div class="muted">سنرسل رمز تفعيل مكوّناً من 6 أرقام إلى هذا البريد.</div>
+        <label for="phone">رقم الهاتف <span class="muted">(اختياري)</span></label>
+        <input id="phone" name="phone" class="ltr" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXX">
         <div class="row">
           <div><label for="password">كلمة المرور</label><input id="password" name="password" type="password" autocomplete="new-password"></div>
           <div><label for="confirm">تأكيد كلمة المرور</label><input id="confirm" name="confirm" type="password" autocomplete="new-password"></div>
@@ -43,33 +40,39 @@ function render(container) {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(form));
-    Object.keys(d).forEach((k) => { d[k] = String(d[k]).trim(); });
+    Object.keys(d).forEach((k) => { if (k !== "password" && k !== "confirm") d[k] = String(d[k]).trim(); });
 
     const problem = validate(d);
     if (problem) { error.textContent = problem; return; }
     error.textContent = "";
 
-    const button = $("button[type=submit]", form);
-    button.disabled = true;
+    const done = setBusy($("button[type=submit]", form), "جارٍ إنشاء الحساب…");
     try {
-      const { confirm, ...payload } = d;
-      setSession(await signUp(payload));
-      showToast("تم إنشاء حسابك بنجاح 🎉");
-      navigate("/notifications");
+      await signUp({
+        fullName: `${d.firstName} ${d.lastName}`,
+        email: d.email,
+        password: d.password,
+        phone: d.phone,
+      });
+      // نحتفظ بالبيانات في الذاكرة فقط لنسجّل الدخول تلقائياً بعد التفعيل
+      App.pendingSignup = { email: d.email, password: d.password };
+      showToast("أرسلنا رمز التفعيل إلى بريدك الإلكتروني");
+      navigate("/verify-email");
     } catch (err) {
       error.textContent = err.message;
-    } finally {
-      button.disabled = false;
+      done();
     }
   });
 }
 
 function validate(d) {
-  if (!d.firstName || !d.lastName || !d.phone || !d.governorate || !d.password)
+  if (!d.firstName || !d.lastName || !d.email || !d.password)
     return "يرجى تعبئة جميع الحقول المطلوبة.";
-  if (!isSyrianPhone(d.phone)) return "رقم الهاتف يجب أن يكون بالشكل 09XXXXXXXX.";
-  if (d.email && !isEmail(d.email)) return "البريد الإلكتروني غير صالح.";
-  if (d.password.length < 6) return "كلمة المرور يجب ألا تقل عن ٦ أحرف.";
+  if (`${d.firstName} ${d.lastName}`.length < 2) return "الاسم قصير جداً.";
+  if (!isEmail(d.email)) return "البريد الإلكتروني غير صالح.";
+  if (d.phone && !isSyrianPhone(d.phone)) return "رقم الهاتف يجب أن يكون بالشكل 09XXXXXXXX.";
+  if (d.password.length < 8) return "كلمة المرور يجب ألا تقل عن ٨ أحرف.";
+  if (d.password.length > 72) return "كلمة المرور يجب ألا تزيد عن ٧٢ حرفاً.";
   if (d.password !== d.confirm) return "كلمتا المرور غير متطابقتين.";
   return "";
 }

@@ -2,7 +2,7 @@
 (function (App) {
 "use strict";
 
-const { $, $$, esc, NOTIFICATION_TYPES } = App;
+const { $, $$, esc, NOTIFICATION_TYPES, showToast } = App;
 const { getNotifications, markAsRead, markAllAsRead, refreshUnreadBadge, } = App;
 
 const title = "الإشعارات";
@@ -23,7 +23,7 @@ async function render(container) {
   const list = $("#list", container);
 
   async function load() {
-    list.innerHTML = `<div class="card muted">جارٍ التحميل…</div>`;
+    list.innerHTML = `<div class="card muted">جارٍ التحميل… (قد يستغرق أول طلب بعض الوقت)</div>`;
     try {
       const items = await getNotifications(filter);
       list.innerHTML = items.length ? items.map(itemHtml).join("") : `<div class="card muted">لا توجد إشعارات.</div>`;
@@ -42,23 +42,28 @@ async function render(container) {
       return load();
     }
     if (e.target.closest("[data-read-all]")) {
-      await markAllAsRead();
+      try { await markAllAsRead(); } catch (err) { showToast(err.message); }
       return refresh();
     }
-    const verify = e.target.closest("[data-read-id]");   // زر "أنا صاحب الغرض" ينتقل للتحقق
-    if (verify) markAsRead(Number(verify.dataset.readId)).then(refreshUnreadBadge);
+    // الضغط على أي إشعار غير مقروء (أو على زر التحقق داخله) يعلّمه كمقروء
+    const card = e.target.closest(".nt.unread[data-id]");
+    if (card) {
+      card.classList.remove("unread");
+      markAsRead(Number(card.dataset.id)).then(refreshUnreadBadge).catch(() => card.classList.add("unread"));
+    }
   });
 
   await load();
 }
 
 function itemHtml(n) {
-  const type = NOTIFICATION_TYPES[n.type] ?? { icon: "🔔" };
-  const action = n.type === "match" && n.reportId
-    ? `<a class="btn small" href="#/verification/${encodeURIComponent(n.reportId)}" data-read-id="${n.id}">أنا صاحب الغرض – تحقّق</a>`
+  const type = NOTIFICATION_TYPES[n.type] ?? { icon: n.type === "verify" ? "📝" : "🔔" };
+  // إشعار طلب التحقق ينقل المستخدم لصفحة الإجابة عن الأسئلة (04)
+  const action = n.verifyId
+    ? `<a class="btn small" href="#/verification/${encodeURIComponent(n.verifyId)}">أجب عن أسئلة التحقق</a>`
     : "";
   return `
-    <div class="nt ${n.unread ? "unread" : ""}">
+    <div class="nt ${n.unread ? "unread" : ""}" data-id="${esc(n.id)}">
       <div class="ic">${type.icon}</div>
       <div class="body">
         <h4>${esc(n.title)}</h4>

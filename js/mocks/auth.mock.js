@@ -1,25 +1,25 @@
-// auth.mock.js — بيانات وهمية للمصادقة
+// auth.mock.js — بيانات وهمية للمصادقة (تُستعمل فقط عند USE_MOCKS = true)
 (function (App) {
 "use strict";
 
 const { mockResponse } = App;
 
-function signUp(data) {
-  return mockResponse({
-    token: "mock-token",
-    user: {
-      id: 1, firstName: data.firstName, lastName: data.lastName,
-      phone: data.phone, email: data.email, governorate: data.governorate,
-    },
-  });
+const session = (user) => ({ token: "mock-token", refreshToken: "mock-refresh", user });
+
+function signUp({ fullName, email, phone }) {
+  return mockResponse(session({
+    id: 1, full_name: fullName, firstName: fullName.split(/\s+/)[0], email, phone,
+  }));
 }
 
-function logIn({ identifier }) {
-  return mockResponse({
-    token: "mock-token",
-    user: { id: 1, firstName: "مستخدم", lastName: "تجريبي", identifier },
-  });
+const verifyEmail = () => mockResponse({ ok: true });
+const resendOtp = () => mockResponse({ ok: true });
+
+function logIn({ email }) {
+  return mockResponse(session({
+    id: 1, full_name: "مستخدم تجريبي", firstName: "مستخدم", email,
+  }));
 }
 
-(App.mocks = App.mocks || {}).auth = { signUp, logIn };
+(App.mocks = App.mocks || {}).auth = { signUp, verifyEmail, resendOtp, logIn };
 })(window.App = window.App || {});

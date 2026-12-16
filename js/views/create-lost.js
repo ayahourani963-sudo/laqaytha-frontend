@@ -1,40 +1,22 @@
-
-// create-lost.js — تسجيل غرض مفقود
+// create-lost.js — 06: تسجيل غرض مفقود
 (function (App) {
-  "use strict";
+"use strict";
 
-  const {
-    navigate,
-    showToast,
-    renderReportForm,
-    createReport,
-  } = App;
+const { navigate, showToast, renderReportForm, createReport } = App;
 
-  const title = "تسجيل غرض مفقود";
+const title = "تسجيل غرض مفقود";
 
-  function render(container) {
-    renderReportForm(container, {
-      kind: "lost",
-      cancelHref: "#/reports",
+function render(container) {
+  renderReportForm(container, {
+    kind: "lost",
+    cancelHref: "#/reports",
+    async onSubmit(data) {
+      const report = await createReport(data);
+      showToast("تم تسجيل البلاغ ✅");
+      navigate(`/reports/${report.id}/matches`);   // مباشرة إلى المطابقات المحتملة
+    },
+  });
+}
 
-      async onSubmit(data) {
-        try {
-          const report = await createReport(data);
-
-          showToast("تم تسجيل البلاغ بنجاح ✅");
-
-          // الانتقال إلى تفاصيل البلاغ بعد إنشائه
-          navigate(`/reports/${report.id}`);
-        } catch (error) {
-          console.error("Create lost report error:", error);
-          throw error;
-        }
-      },
-    });
-  }
-
-  (App.views = App.views || {}).createLost = {
-    title,
-    render,
-  };
+(App.views = App.views || {}).createLost = { title, render };
 })(window.App = window.App || {});

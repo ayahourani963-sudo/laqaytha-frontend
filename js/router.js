@@ -6,6 +6,7 @@ const { CONFIG } = App;
 const { isLoggedIn, navigate } = App;
 const signup = App.views.signup;
 const login = App.views.login;
+const verifyEmail = App.views.verifyEmail;
 const notifications = App.views.notifications;
 const verification = App.views.verification;
 const reports = App.views.reports;
@@ -27,6 +28,7 @@ const chat = App.views.chat;
 const routes = [
   { path: "/signup", view: signup, public: true },                // 01
   { path: "/login", view: login, public: true },                  // 02
+  { path: "/verify-email", view: verifyEmail, public: true },     // 01-ب (رمز التفعيل)
   { path: "/notifications", view: notifications },                // 03
   { path: "/verification/:id", view: verification },              // 04
   { path: "/reports", view: reports },                            // 05

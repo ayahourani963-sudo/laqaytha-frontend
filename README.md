@@ -100,7 +100,7 @@ laqaytha-frontend/
 
 | المسار | الشاشة |
 |---|---|
-| `#/signup` · `#/login` | 01 · 02 |
+| `#/signup` · `#/login` · `#/verify-email` | 01 · 02 · 01-ب (رمز التفعيل) |
 | `#/notifications` · `#/verification/:id` | 03 · 04 |
 | `#/reports` · `#/reports/new-lost` · `#/reports/new-found` · `#/reports/:id` | 05 · 06 · 07 · 08 |
 | `#/reports/:id/edit` · `/close` · `/status` · `/matches` | 09 · 10 · 11 · 12 |

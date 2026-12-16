@@ -21,6 +21,9 @@
     return {
       ...item,
 
+      // endpoints /items/mine تُرجع بلاغات المستخدم نفسه فقط
+      isOwner: true,
+
       // توافق مع أسماء الواجهة الحالية
       kind: item.report_type,
       color: item.color_primary,
@@ -170,72 +173,10 @@
       ? mock.get(id)
       : api.get(`/reports/${id}`);
 
-  
-async function createReport(data) {
-  // استخدام البيانات التجريبية عند تفعيلها
-  if (CONFIG.USE_MOCKS) {
-    return mock.create(data);
-  }
-
-  // تحديد نوع البلاغ
-  const endpoint =
-    data.kind === "lost"
-      ? "/api/v1/items/lost"
-      : data.kind === "found"
-        ? "/api/v1/items/found"
-        : null;
-
-  if (!endpoint) {
-    throw new Error("نوع البلاغ غير صحيح.");
-  }
-
-  // تجهيز البيانات بصيغة multipart/form-data
-  const formData = new FormData();
-
-  const fields = {
-    title: data.title,
-    description: data.description,
-    category: data.category,
-    color_primary: data.color_primary ?? data.color,
-    governorate: data.governorate,
-    event_date: data.event_date ?? data.date,
-    location_address: data.location_address ?? data.place,
-    brand: data.brand,
-    color_secondary: data.color_secondary,
-    distinctive_marks: data.distinctive_marks,
-    latitude: data.latitude,
-    longitude: data.longitude,
-    event_date_end: data.event_date_end,
-  };
-
-  Object.entries(fields).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== "") {
-      formData.append(key, String(value));
-    }
-  });
-
-  // الصور يجب أن تكون ملفات فعلية وليست Base64
-  const images = Array.isArray(data.images)
-    ? data.images
-    : data.image instanceof File
-      ? [data.image]
-      : [];
-
-  if (images.length === 0) {
-    throw new Error("يجب إضافة صورة واحدة على الأقل.");
-  }
-
-  images.forEach((image) => {
-    formData.append("images", image);
-  });
-
-  // إرسال الطلب إلى الباك
-  const response = await api.post(endpoint, formData);
-
-  const result = getResponseData(response);
-
-  return normalizeItem(result?.item ?? result);
-}
+  const createReport = (data) =>
+    CONFIG.USE_MOCKS
+      ? mock.create(data)
+      : api.post("/reports", data);
 
   const updateReport = (id, data) =>
     CONFIG.USE_MOCKS
