@@ -163,7 +163,21 @@ function renderReportForm(container, { kind, report, cancelHref, onSubmit }) {
         </div>
         <div class="row">
           <div><label for="governorate">المحافظة</label><select id="governorate" name="governorate">${optionsHtml(GOVERNORATES, r.governorate)}</select></div>
-          <div><label for="place">المنطقة / الحي</label>
+          <div>
+            <label for="place">المنطقة / الحي</label>
+            <input
+              id="place"
+              name="place"
+              type="text"
+              value="${esc(r.place)}"
+              placeholder="مثال: المزة"
+              required
+            >
+          </div>
+        </div>
+        <div class="row">
+          <div><label for="date">${isFound ? "تاريخ العثور" : "تاريخ الفقد"}</label><input id="date" type="date" name="date" max="${todayISO()}" value="${esc(r.date ?? todayISO())}"></div>
+          <div><label for="image">صورة الغرض</label>
                <input
                  id="images"
                  type="file"
@@ -173,10 +187,6 @@ function renderReportForm(container, { kind, report, cancelHref, onSubmit }) {
                  ${report ? "" : "required"}
                 >
             </div>
-        </div>
-        <div class="row">
-          <div><label for="date">${isFound ? "تاريخ العثور" : "تاريخ الفقد"}</label><input id="date" type="date" name="date" max="${todayISO()}" value="${esc(r.date ?? todayISO())}"></div>
-          <div><label for="image">صورة الغرض</label><input id="image" type="file" name="image" accept="image/*"></div>
         </div>
         <label for="description">وصف تفصيلي</label>
         <textarea id="description" name="description" rows="3">${esc(r.description)}</textarea>
