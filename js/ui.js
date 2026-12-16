@@ -163,7 +163,16 @@ function renderReportForm(container, { kind, report, cancelHref, onSubmit }) {
         </div>
         <div class="row">
           <div><label for="governorate">المحافظة</label><select id="governorate" name="governorate">${optionsHtml(GOVERNORATES, r.governorate)}</select></div>
-          <div><label for="place">المنطقة / الحي</label><input id="place" name="place" value="${esc(r.place)}"></div>
+          <div><label for="place">المنطقة / الحي</label>
+               <input
+                 id="images"
+                 type="file"
+                 name="images"
+                 accept="image/*"
+                 multiple
+                 ${report ? "" : "required"}
+                >
+            </div>
         </div>
         <div class="row">
           <div><label for="date">${isFound ? "تاريخ العثور" : "تاريخ الفقد"}</label><input id="date" type="date" name="date" max="${todayISO()}" value="${esc(r.date ?? todayISO())}"></div>
@@ -184,29 +193,55 @@ function renderReportForm(container, { kind, report, cancelHref, onSubmit }) {
   const form = $("#report-form", container);
   const error = $("#form-error", container);
 
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const v = (name) => (form.elements[name]?.value ?? "").trim();
-    if (!v("title") || !v("place")) { error.textContent = "أدخل اسم الغرض والمنطقة."; return; }
-    if (isFound && !v("q1")) { error.textContent = "أضف سؤال تحقق واحداً على الأقل."; return; }
-    error.textContent = "";
+  
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
 
-    const button = $("button[type=submit]", form);
-    button.disabled = true;
-    try {
-      const data = {
-        kind, title: v("title"), category: v("category"), color: v("color"),
-        governorate: v("governorate"), place: v("place"), date: v("date"), description: v("description"),
-      };
-      if (isFound) data.verificationQuestions = [v("q1"), v("q2")].filter(Boolean);
-      const file = form.elements.image.files[0];
-      if (file) data.image = await readImage(file);
-      await onSubmit(data);
-    } catch (err) {
-      error.textContent = err.message;
-      button.disabled = false;
-    }
-  });
+  const v = (name) =>
+    (form.elements[name]?.value ?? "").trim();
+
+  const files = Array.from(form.elements.images.files);
+
+  if (!v("title") || !v("place")) {
+    error.textContent = "أدخل اسم الغرض والمنطقة.";
+    return;
+  }
+
+  if (!v("category") || !v("color") || !v("governorate") || !v("date")) {
+    error.textContent = "يرجى تعبئة جميع الحقول المطلوبة.";
+    return;
+  }
+
+  if (!report && files.length === 0) {
+    error.textContent = "يجب إضافة صورة واحدة على الأقل.";
+    return;
+  }
+
+  error.textContent = "";
+
+  const button = $("button[type=submit]", form);
+  button.disabled = true;
+
+  try {
+    const data = {
+      kind,
+      title: v("title"),
+      description: v("description"),
+      category: v("category"),
+      color_primary: v("color"),
+      governorate: v("governorate"),
+      location_address: v("place"),
+      event_date: v("date"),
+      images: files,
+    };
+
+    await onSubmit(data);
+
+  } catch (err) {
+    error.textContent = err.message || "حدث خطأ أثناء إرسال البلاغ.";
+    button.disabled = false;
+  }
+});
 }
 
 Object.assign(App, { showToast, showModal, renderStub, renderHeader, thumbHtml, reportTagsHtml, reportCard, optionsHtml, renderReportForm });
