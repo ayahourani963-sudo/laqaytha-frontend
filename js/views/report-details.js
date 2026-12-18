@@ -39,11 +39,12 @@ async function render(container, { id }) {
   value !== ""
 );
 
-  const ownerActions = `
+  
+const ownerActions = `
     <a class="btn line" href="#/reports/${r.id}/edit">✏️ تعديل</a>
     <a class="btn line" href="#/reports/${r.id}/status">📝 تحديث</a>
     <a class="btn line" href="#/reports/${r.id}/matches">🎯 المطابقات</a>
-    <a class="btn line" href="#/claims/${r.id}">🙋 طلبات المطالبة</a>
+    ${r.kind === "found" ? `<a class="btn line" href="#/claims/${r.id}">🙋 طلبات المطالبة</a>` : ""}
     ${r.status === "open" ? `<a class="btn navy" href="#/reports/${r.id}/close">إغلاق البلاغ</a>` : ""}`;
 
   const visitorActions = `
