@@ -31,10 +31,10 @@ const routes = [
   { path: "/verify-email", view: verifyEmail, public: true },     // 01-ب (رمز التفعيل)
   { path: "/notifications", view: notifications },                // 03
   { path: "/verification/:id", view: verification },              // 04
-  { path: "/reports", view: reports },                            // 05
+  { path: "/reports", view: reports, public: true },              // 05
   { path: "/reports/new-lost", view: createLost },                // 06
   { path: "/reports/new-found", view: createFound },              // 07
-  { path: "/reports/:id", view: reportDetails },                  // 08
+  { path: "/reports/:id", view: reportDetails, public: true },    // 08
   { path: "/reports/:id/edit", view: editReport },                // 09
   { path: "/reports/:id/close", view: closeReport },              // 10
   { path: "/reports/:id/status", view: updateStatus },            // 11
@@ -65,7 +65,7 @@ function startRouter(container) {
   async function resolve() {
     const path = (location.hash.slice(1) || "/").replace(/\/+$/, "") || "/";
 
-    if (path === "/") return navigate(isLoggedIn() ? "/reports" : "/login");
+    if (path === "/") return navigate("/reports");
 
     for (const route of routes) {
       const params = match(route.path, path);
