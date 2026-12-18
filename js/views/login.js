@@ -40,7 +40,7 @@ function render(container) {
     try {
       setSession(await logIn({ email, password }));
       showToast("أهلاً بعودتك");
-      navigate("/notifications");
+      navigate("/reports");
     } catch (err) {
       error.textContent = err.message;
       done();
