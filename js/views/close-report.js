@@ -25,8 +25,29 @@
     try {
       report = await getMyItem(id);
     } catch (error) {
-      container.innerHTML =
-        `<div class="card err">${esc(error.message)}</div>`;
+      container.innerHTML = `
+        <div class="card err">
+          ${esc(error.message)}
+          <a href="#/reports">العودة للبلاغات</a>
+        </div>
+      `;
+      return;
+    }
+
+    // منع إغلاق بلاغ مغلق مسبقاً
+    if (report.status !== "open") {
+      container.innerHTML = `
+        <div class="page-box">
+          <h2>هذا البلاغ غير مفتوح</h2>
+          <p class="muted">
+            لا يمكن إغلاق البلاغ مرة أخرى.
+          </p>
+          <a class="btn line"
+             href="#/reports/${encodeURIComponent(id)}">
+            العودة إلى تفاصيل البلاغ
+          </a>
+        </div>
+      `;
       return;
     }
 
@@ -35,88 +56,63 @@
 
         <h1>🔒 إغلاق البلاغ</h1>
 
-        <div class="muted">
-          ${esc(report.title)}
+        <h3>${esc(report.title)}</h3>
+
+        <div class="note">
+          هل أنت متأكد من رغبتك في إغلاق هذا البلاغ؟
+          <br>
+          سيتم تغيير حالة البلاغ إلى مغلق.
         </div>
 
-        <form id="close-form">
+        <div
+          class="err"
+          id="close-error"
+          role="alert"
+        ></div>
 
-          <p>اختاري الحالة المناسبة:</p>
+        <div class="actions-row">
 
-          <label class="choice">
-            <input
-              type="radio"
-              name="status"
-              value="claimed"
-              required
-            >
-            🤝 تم الاتفاق على استرجاع الغرض
-          </label>
-
-          <label class="choice">
-            <input
-              type="radio"
-              name="status"
-              value="closed"
-              required
-            >
-            🔒 إغلاق البلاغ دون متابعة
-          </label>
-
-          <div class="note">
-            يمكنكِ إعادة فتح البلاغ لاحقاً بتغيير حالته
-            إلى مفتوح.
-          </div>
-
-          <div
-            class="err"
-            id="close-error"
-            role="alert"
-          ></div>
-
-          <button class="btn full" type="submit">
-            تأكيد
+          <button
+            class="btn navy"
+            id="confirm-close"
+            type="button"
+          >
+            تأكيد الإغلاق
           </button>
 
           <a
-            class="btn line full center"
+            class="btn line"
             href="#/reports/${encodeURIComponent(id)}"
           >
             إلغاء
           </a>
 
-        </form>
+        </div>
+
       </div>
     `;
 
-    const form = $("#close-form", container);
+    const button = $("#confirm-close", container);
+    const errorBox = $("#close-error", container);
 
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-
-      const status = form.elements.status.value;
-      const button = form.querySelector(
-        'button[type="submit"]'
-      );
-
+    button.addEventListener("click", async () => {
       button.disabled = true;
+      button.textContent = "جارٍ الإغلاق...";
+      errorBox.textContent = "";
 
       try {
-        await updateMyItemStatus(id, status);
+        await updateMyItemStatus(id, "closed");
 
-        showToast(
-          status === "claimed"
-            ? "تم تحديث الحالة: تم الاتفاق على الاسترجاع"
-            : "تم إغلاق البلاغ"
-        );
+        showToast("تم إغلاق البلاغ بنجاح");
 
-        navigate(`/reports/${id}`);
+        navigate(`/reports/${encodeURIComponent(id)}`);
 
       } catch (error) {
-        $("#close-error", container).textContent =
-          error.message;
+        errorBox.textContent =
+          error.message || "حدث خطأ أثناء إغلاق البلاغ";
 
         button.disabled = false;
+        button.textContent = "تأكيد الإغلاق";
       }
     });
   }
