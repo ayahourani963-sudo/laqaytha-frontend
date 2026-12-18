@@ -65,17 +65,36 @@ function render(container) {
   });
 }
 
+
 function validate(d) {
   if (!d.firstName || !d.lastName || !d.email || !d.password)
     return "يرجى تعبئة جميع الحقول المطلوبة.";
-  if (`${d.firstName} ${d.lastName}`.length < 2) return "الاسم قصير جداً.";
-  if (!isEmail(d.email)) return "البريد الإلكتروني غير صالح.";
-  if (d.phone && !isSyrianPhone(d.phone)) return "رقم الهاتف يجب أن يكون بالشكل 09XXXXXXXX.";
-  if (d.password.length < 8) return "كلمة المرور يجب ألا تقل عن ٨ أحرف.";
-  if (d.password.length > 72) return "كلمة المرور يجب ألا تزيد عن ٧٢ حرفاً.";
-  if (d.password !== d.confirm) return "كلمتا المرور غير متطابقتين.";
+
+  if (`${d.firstName} ${d.lastName}`.length < 2)
+    return "الاسم قصير جداً.";
+
+  if (!isEmail(d.email))
+    return "البريد الإلكتروني غير صالح.";
+
+  if (d.phone && !isSyrianPhone(d.phone))
+    return "رقم الهاتف يجب أن يكون بالشكل 09XXXXXXXX.";
+
+  if (d.password.length < 8)
+    return "كلمة المرور يجب ألا تقل عن ٨ أحرف.";
+
+  if (d.password.length > 72)
+    return "كلمة المرور يجب ألا تزيد عن ٧٢ حرفاً.";
+
+  // يجب أن تحتوي كلمة المرور على حرف واحد على الأقل
+  if (!/[\p{L}]/u.test(d.password))
+    return "يجب أن تحتوي كلمة المرور على حرف واحد على الأقل.";
+
+  if (d.password !== d.confirm)
+    return "كلمتا المرور غير متطابقتين.";
+
   return "";
 }
+
 
 (App.views = App.views || {}).signup = { title, render };
 })(window.App = window.App || {});
