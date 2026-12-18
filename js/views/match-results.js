@@ -11,81 +11,127 @@
 
   const title = "المطابقات المحتملة";
 
-  function renderMatchCard(match) {
-    const item = match.item;
+ 
+function renderMatchCard(match) {
+  const item = match.item;
 
-    if (!item) return "";
+  if (!item) return "";
 
-    const score = match.overall_score;
+  // تحويل الدرجة من 0-1 إلى نسبة مئوية
+  function formatScore(score) {
+    if (
+      score === null ||
+      score === undefined ||
+      !Number.isFinite(Number(score))
+    ) {
+      return null;
+    }
 
-    const hasScore =
-      score !== null &&
-      score !== undefined &&
-      Number.isFinite(Number(score));
-
-    const scoreValue = hasScore
-      ? Math.min(100, Math.max(0, Number(score)))
-      : null;
-
-    const imageHtml = item.image_url
-      ? `
-        <div class="th">
-          <img
-            src="${esc(item.image_url)}"
-            alt="${esc(item.title)}"
-          >
-        </div>
-      `
-      : `<div class="th">📦</div>`;
-
-    return `
-      <div class="card report-card">
-
-        ${imageHtml}
-
-        <span class="tag ${esc(item.report_type)}">
-          ${item.report_type === "lost" ? "مفقود" : "موجود"}
-        </span>
-
-        <h3>${esc(item.title)}</h3>
-
-        <div class="muted">
-          الفئة: ${esc(item.category)}
-        </div>
-
-        <div class="muted">
-          اللون: ${esc(item.color_primary)}
-        </div>
-
-        <div class="muted">
-          المحافظة: ${esc(item.governorate)}
-        </div>
-
-        <div class="muted">
-          التاريخ: ${esc(item.event_date)}
-        </div>
-
-        ${
-          hasScore
-            ? `
-              <div class="bar2">
-                <i style="width:${scoreValue}%"></i>
-              </div>
-
-              <b class="score">
-                نسبة التطابق: ${scoreValue}٪
-              </b>
-            `
-            : `
-              <div class="muted">
-                نسبة التطابق غير متاحة حالياً.
-              </div>
-            `
-        }
-
-      </div>
-    `;
+    return (Number(score) * 100).toFixed(1);
   }
+
+  const overallScore = formatScore(match.overall_score);
+  const metadataScore = formatScore(match.metadata_score);
+  const visualScore = formatScore(match.visual_score);
+
+  const statusLabels = {
+    candidate: "مرشح للمطابقة",
+    confirmed: "مطابقة مؤكدة",
+    rejected: "مطابقة مرفوضة",
+  };
+
+  const statusLabel =
+    statusLabels[match.status] || match.status || "غير محدد";
+
+  const imageHtml = item.image_url
+    ? `
+      <div class="th">
+        <img
+          src="${esc(item.image_url)}"
+          alt="${esc(item.title || "صورة العنصر")}"
+        >
+      </div>
+    `
+    : `<div class="th">📦</div>`;
+
+  return `
+    <div class="card report-card">
+
+      ${imageHtml}
+
+      <span class="tag ${esc(item.report_type || "")}">
+        ${item.report_type === "lost" ? "مفقود" : "موجود"}
+      </span>
+
+      <h3>${esc(item.title || "بدون عنوان")}</h3>
+
+      <div class="muted">
+        الفئة: ${esc(item.category || "غير محدد")}
+      </div>
+
+      <div class="muted">
+        اللون: ${esc(item.color_primary || "غير محدد")}
+      </div>
+
+      <div class="muted">
+        المحافظة: ${esc(item.governorate || "غير محدد")}
+      </div>
+
+      <div class="muted">
+        التاريخ: ${
+          item.event_date
+            ? esc(String(item.event_date).slice(0, 10))
+            : "غير محدد"
+        }
+      </div>
+
+      ${
+        item.brand
+          ? `<div class="muted">العلامة التجارية: ${esc(item.brand)}</div>`
+          : ""
+      }
+
+      ${
+        item.distinctive_marks
+          ? `<div class="muted">علامات مميزة: ${esc(item.distinctive_marks)}</div>`
+          : ""
+      }
+
+      <div class="muted">
+        حالة المطابقة: ${esc(statusLabel)}
+      </div>
+
+      <hr>
+
+      ${
+        overallScore !== null
+          ? `
+            <b class="score">
+              نسبة التطابق الإجمالية: ${overallScore}٪
+            </b>
+            <div class="bar2">
+              <i style="width:${Math.min(100, Math.max(0, Number(overallScore)))}%"></i>
+            </div>
+          `
+          : `<div class="muted">نسبة التطابق الإجمالية غير متاحة.</div>`
+      }
+
+      ${
+        metadataScore !== null
+          ? `<div class="muted">التطابق حسب البيانات: ${metadataScore}٪</div>`
+          : ""
+      }
+
+      ${
+        visualScore !== null
+          ? `<div class="muted">التطابق البصري: ${visualScore}٪</div>`
+          : ""
+      }
+
+    </div>
+  `;
+}
+
 
   async function render(container, { id }) {
     container.innerHTML =
