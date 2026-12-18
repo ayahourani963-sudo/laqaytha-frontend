@@ -8,6 +8,9 @@
     showToast,
     getSession,
     CONFIG,
+    CATEGORIES,
+    GOVERNORATES,
+    optionsHtml,
   } = App;
 
   const {
@@ -39,18 +42,68 @@
 
     container.innerHTML = `
       <div class="page-box">
-        <h1> تعديل البلاغ</h1>
+        <h1>✏️ تعديل البلاغ</h1>
 
         <form id="edit-report-form" novalidate>
 
           <label for="title">اسم الغرض</label>
-
           <input
             id="title"
             name="title"
-            value="${esc(report.title)}"
+            value="${esc(report.title || "")}"
             required
             placeholder="اسم الغرض"
+          >
+
+          <label for="description">وصف الغرض</label>
+          <textarea
+            id="description"
+            name="description"
+            rows="4"
+            placeholder="اكتبي وصفاً تفصيلياً للغرض"
+          >${esc(report.description || "")}</textarea>
+
+          <div class="row">
+            <div>
+              <label for="category">الفئة</label>
+              <select id="category" name="category" required>
+                ${optionsHtml(
+                  CATEGORIES,
+                  report.category,
+                  "اختاري الفئة"
+                )}
+              </select>
+            </div>
+
+            <div>
+              <label for="governorate">المحافظة</label>
+              <select id="governorate" name="governorate" required>
+                ${optionsHtml(
+                  GOVERNORATES,
+                  report.governorate,
+                  "اختاري المحافظة"
+                )}
+              </select>
+            </div>
+          </div>
+
+          <label for="place">المنطقة / الحي</label>
+          <input
+            id="place"
+            name="place"
+            value="${esc(report.place || "")}"
+            required
+            placeholder="المنطقة أو الحي"
+          >
+
+          <label for="date">
+            ${report.kind === "found" ? "تاريخ العثور" : "تاريخ الفقد"}
+          </label>
+          <input
+            id="date"
+            name="date"
+            type="date"
+            value="${esc(report.date ? String(report.date).slice(0, 10) : "")}"
           >
 
           <div class="field-group">
@@ -60,10 +113,7 @@
             </div>
           </div>
 
-          <label for="images">
-            إضافة صور جديدة
-          </label>
-
+          <label for="images">إضافة صور جديدة</label>
           <input
             id="images"
             name="images"
@@ -73,9 +123,9 @@
           >
 
           <div class="note">
-            الصور الجديدة ستُضاف إلى الصور الحالية.
-            لا تحتاجين إلى اختيار صورة إذا كنتِ تريدين
-            تعديل اسم الغرض فقط.
+            الصور الجديدة ستُضاف إلى الصور الحالية،
+            ولن تُحذف الصور القديمة.
+            يمكنك حفظ التعديلات دون إضافة صور جديدة.
           </div>
 
           <div id="selected-images-count" class="muted"></div>
@@ -97,8 +147,9 @@
       </div>
     `;
 
-    // تحميل الصور القديمة باستخدام Bearer Token
-    const imageContainer = container.querySelector("#current-images");
+    const imageContainer =
+      container.querySelector("#current-images");
+
     const objectUrls = [];
 
     async function loadCurrentImages() {
@@ -153,11 +204,9 @@
           img.src = objectUrl;
           img.alt = "صورة البلاغ الحالية";
 
-          img.style.width = "100%";
-          img.style.maxwidth = "300px";
-          img.style.height = "auto";
-          img.style.maxheight = "300px";
-          img.style.objectFit = "contain";
+          img.style.width = "110px";
+          img.style.height = "110px";
+          img.style.objectFit = "cover";
           img.style.borderRadius = "10px";
           img.style.margin = "5px";
 
@@ -176,12 +225,16 @@
 
     loadCurrentImages();
 
-    const form = container.querySelector("#edit-report-form");
-    const errorBox = container.querySelector("#edit-error");
+    const form =
+      container.querySelector("#edit-report-form");
+
+    const errorBox =
+      container.querySelector("#edit-error");
+
     const imageInput = form.elements.images;
-    const countBox = container.querySelector(
-      "#selected-images-count"
-    );
+
+    const countBox =
+      container.querySelector("#selected-images-count");
 
     imageInput.addEventListener("change", () => {
       const count = imageInput.files.length;
@@ -194,14 +247,30 @@
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
 
-      const newTitle = form.elements.title.value.trim();
+      const value = (name) =>
+        (form.elements[name]?.value ?? "").trim();
 
-      if (!newTitle) {
-        errorBox.textContent = "يرجى إدخال اسم الغرض.";
+      const newTitle = value("title");
+      const description = value("description");
+      const category = value("category");
+      const governorate = value("governorate");
+      const place = value("place");
+      const date = value("date");
+
+      if (
+        !newTitle ||
+        !category ||
+        !governorate ||
+        !place ||
+        !date
+      ) {
+        errorBox.textContent =
+          "يرجى تعبئة جميع الحقول المطلوبة.";
         return;
       }
 
-      const selectedImages = Array.from(imageInput.files);
+      const selectedImages =
+        Array.from(imageInput.files);
 
       const invalidImage = selectedImages.find(
         (file) => !file.type.startsWith("image/")
@@ -224,10 +293,15 @@
       try {
         await updateMyItem(id, {
           title: newTitle,
+          description,
+          category,
+          governorate,
+          location_address: place,
+          event_date: date,
           images: selectedImages,
         });
 
-        showToast("تم حفظ التعديلات بنجاح ");
+        showToast("تم حفظ التعديلات بنجاح");
         navigate(`/reports/${id}`);
 
       } catch (error) {
@@ -236,9 +310,10 @@
       }
     });
 
-    // تحرير الصور المؤقتة عند مغادرة الصفحة
     return () => {
-      objectUrls.forEach((url) => URL.revokeObjectURL(url));
+      objectUrls.forEach((url) =>
+        URL.revokeObjectURL(url)
+      );
     };
   }
 
