@@ -13,7 +13,7 @@ function render(container) {
     async onSubmit(data) {
       const report = await createReport(data);
       showToast("تم تسجيل البلاغ ✅");
-      navigate(`/reports/${report.id}/matches`);
+      navigate("/reports");
     },
   });
 }
