@@ -109,7 +109,7 @@ function renderHeader(headerEl) {
       App.logOut?.();        // يقرأ التوكن فوراً ثم نمسح الجلسة محلياً
       clearSession();
       showToast("تم تسجيل الخروج");
-      navigate("/login");
+      navigate("/reports");
     }
   });
 
@@ -120,12 +120,21 @@ function renderHeader(headerEl) {
 }
 
 /* ---------- مكوّنات البلاغات المشتركة (قائمة، بحث، مطابقة) ---------- */
+
 function thumbHtml(report, height = 110) {
+  const fallback = CATEGORY_ICONS[report.category] ?? "📦";
+
   const inner = report.image
-    ? `<img src="${esc(report.image)}" alt="">`
-    : (CATEGORY_ICONS[report.category] ?? "📦");
+    ? `<img
+         src="${esc(report.image)}"
+         alt=""
+         onerror="this.replaceWith(document.createTextNode('${fallback}'))"
+       >`
+    : fallback;
+
   return `<div class="th" style="height:${height}px">${inner}</div>`;
 }
+
 
 function reportTagsHtml(report) {
   return `<span class="tag ${esc(report.kind)}">${esc(REPORT_KIND[report.kind])}</span> ` +
@@ -134,6 +143,7 @@ function reportTagsHtml(report) {
 
 /** بطاقة بلاغ تفتح صفحة التفاصيل. extraHtml: محتوى إضافي موثوق (مثل نسبة التطابق) */
 function reportCard(report, extraHtml = "") {
+
   return `
     <a class="card report-card" href="#/reports/${report.id}">
       ${thumbHtml(report)}
@@ -185,7 +195,17 @@ function renderReportForm(container, { kind, report, cancelHref, onSubmit }) {
         </div>
         <div class="row">
           <div><label for="date">${isFound ? "تاريخ العثور" : "تاريخ الفقد"}</label><input id="date" type="date" name="date" max="${todayISO()}" value="${esc(r.date ?? todayISO())}"></div>
-          <div><label for="image">صورة الغرض</label><input id="image" type="file" name="image" accept="image/*"></div>
+          <div>
+  <label for="images">صور الغرض</label>
+  <input
+    id="images"
+    type="file"
+    name="images"
+    accept="image/*"
+    multiple
+    ${report ? "" : "required"}
+  >
+          </div>
         </div>
         <label for="description">وصف تفصيلي</label>
         <textarea id="description" name="description" rows="3">${esc(r.description)}</textarea>
@@ -212,15 +232,31 @@ function renderReportForm(container, { kind, report, cancelHref, onSubmit }) {
     const button = $("button[type=submit]", form);
     button.disabled = true;
     try {
-      const data = {
-        kind, title: v("title"), category: v("category"), color: v("color"),
-        governorate: v("governorate"), place: v("place"), date: v("date"), description: v("description"),
-      };
-      if (isFound) data.verificationQuestions = [v("q1"), v("q2")].filter(Boolean);
-      const file = form.elements.image.files[0];
-      if (file) data.image = await readImage(file);
-      await onSubmit(data);
-    } catch (err) {
+      
+const files = Array.from(form.elements.images.files);
+
+if (files.length === 0) {
+  throw new Error("يجب إضافة صورة واحدة على الأقل.");
+}
+
+const data = {
+  kind,
+  title: v("title"),
+  category: v("category"),
+  color: v("color"),
+  governorate: v("governorate"),
+  place: v("place"),
+  date: v("date"),
+  description: v("description"),
+  images: files,
+};
+
+if (isFound) {
+  data.verificationQuestions = [v("q1"), v("q2")].filter(Boolean);
+}
+
+await onSubmit(data);
+} catch (err) {
       error.textContent = err.message;
       button.disabled = false;
     }
