@@ -27,9 +27,17 @@ async function render(container, { id }) {
   }
 
   const info = [
-    ["الفئة", r.category], ["اللون", r.color], ["المحافظة", r.governorate],
-    ["المنطقة", r.place], ["التاريخ", r.date], ["رقم البلاغ", "#" + reportNumber(r.id)],
-  ];
+  ["الفئة", r.category],
+  ["اللون", r.color],
+  ["المحافظة", r.governorate],
+  ["المنطقة", r.place],
+  ["التاريخ", r.date],
+  ["رقم البلاغ", "#" + reportNumber(r.id)],
+].filter(([label, value]) =>
+  value !== null &&
+  value !== undefined &&
+  value !== ""
+);
 
   const ownerActions = `
     <a class="btn line" href="#/reports/${r.id}/edit">✏️ تعديل</a>
