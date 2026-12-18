@@ -66,7 +66,7 @@ function render(container) {
       } catch { /* نكمل لصفحة الدخول */ }
     }
     showToast("تم تفعيل حسابك، سجّل الدخول للمتابعة");
-    navigate("/login");
+    navigate("/reports");
   }
 
   resend.addEventListener("click", async () => {
