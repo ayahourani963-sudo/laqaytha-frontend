@@ -60,7 +60,7 @@
             id="description"
             name="description"
             rows="4"
-            placeholder="اكتبي وصفاً تفصيلياً للغرض"
+            placeholder="اكتب وصفاً تفصيلياً للغرض"
           >${esc(report.description || "")}</textarea>
 
           <div class="row">
@@ -70,7 +70,7 @@
                 ${optionsHtml(
                   CATEGORIES,
                   report.category,
-                  "اختاري الفئة"
+                  "اختر الفئة"
                 )}
               </select>
             </div>
@@ -81,7 +81,7 @@
                 ${optionsHtml(
                   GOVERNORATES,
                   report.governorate,
-                  "اختاري المحافظة"
+                  "اختر المحافظة"
                 )}
               </select>
             </div>
@@ -121,12 +121,6 @@
             accept="image/*"
             multiple
           >
-
-          <div class="note">
-            الصور الجديدة ستُضاف إلى الصور الحالية،
-            ولن تُحذف الصور القديمة.
-            يمكنك حفظ التعديلات دون إضافة صور جديدة.
-          </div>
 
           <div id="selected-images-count" class="muted"></div>
 
@@ -278,7 +272,7 @@
 
       if (invalidImage) {
         errorBox.textContent =
-          "تأكدي أن جميع الملفات المختارة صور.";
+          "تأكد أن جميع الملفات المختارة صور.";
         return;
       }
 
