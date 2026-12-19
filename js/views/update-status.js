@@ -70,7 +70,7 @@
 
             <option value="claimed"
               ${currentStatus === "claimed" ? "selected" : ""}>
-              تم الاتفاق على الاسترجاع
+              تم الاسترجاع
             </option>
 
             <option value="closed"
