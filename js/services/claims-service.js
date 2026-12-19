@@ -62,7 +62,7 @@ const submitAnswers = (claimId, answers) => {
    ===================================================================== */
 const pick = (o, ...keys) => { for (const k of keys) if (o?.[k] != null) return o[k]; return undefined; };
 const asList = (raw) => { const d = unwrapData(raw); const arr = Array.isArray(d) ? d
-  : pick(d, "claims", "items", "results", "received", "data") ?? []; return Array.isArray(arr) ? arr : []; }; return Array.isArray(arr) ? arr : []; };
+   return Array.isArray(arr) ? arr : []; }; return Array.isArray(arr) ? arr : []; }; return Array.isArray(arr) ? arr : []; };
 
 const STATUS_MAP = { approved: "accepted", accepted: "accepted", rejected: "rejected", declined: "rejected" };
 const normStatus = (s) => STATUS_MAP[String(s ?? "").toLowerCase()] ?? "pending";
