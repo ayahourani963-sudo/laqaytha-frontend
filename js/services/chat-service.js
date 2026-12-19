@@ -32,7 +32,7 @@ async function getConversations() {
 /** { id, reportTitle, withName, messages: [{ id, mine, text }] } */
 async function getConversation(id) {
   if (CONFIG.USE_MOCKS) return mock.get(id);
-  const d = await api.get(`/messages/${id}/all`);
+  const d = await api.get(`/api/v1/messages/${id}/all`);
   const list = Array.isArray(d) ? d : pick(d, "messages", "items") ?? [];
   const known = [...App.claimsCache.values()].find((c) => String(c.conversationId) === String(id));
   return {
@@ -44,7 +44,7 @@ async function getConversation(id) {
 }
 
 const sendMessage = (id, text) =>
-  CONFIG.USE_MOCKS ? mock.send(id, text) : api.post(`/messages/${id}/store`, { content: text });
+  CONFIG.USE_MOCKS ? mock.send(id, text) : api.post(`/api/v1/messages/${id}/store`, { content: text });
 
 /** يُرجع محادثة قائمة (رقمها يأتي من طلب المطالبة المقبول): { id } */
 async function openConversation(reportId, withName = "") {

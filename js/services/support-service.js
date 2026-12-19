@@ -11,7 +11,7 @@ const mock = App.mocks.support;
 /** data: { type, page, description, conversationId? } — يُرجع: { ticketId } */
 async function reportProblem(data) {
   if (CONFIG.USE_MOCKS || !data.conversationId) return mock.sendProblem(data);
-  const res = await api.post(`/reports/${data.conversationId}/store`, {
+  const res = await api.post(`/api/v1/reports/${data.conversationId}/store`, {
     // أسماء الحقول (ReportCreate) تُراجَع في Swagger
     reason: data.type, description: data.description,
   });
