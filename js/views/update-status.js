@@ -18,7 +18,7 @@
 
   const statusLabels = {
     open: "مفتوح",
-    claimed: "تم الاتفاق على الاسترجاع",
+    claimed: "تم الاسترجاع",
     closed: "مغلق",
     matched: "مطابقة آلية",
   };
