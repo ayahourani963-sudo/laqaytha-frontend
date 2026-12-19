@@ -80,11 +80,6 @@
 
           </select>
 
-          <div class="note">
-            حالة المطابقة matched يحددها النظام تلقائياً،
-            ولا يمكن اختيارها يدوياً.
-          </div>
-
           <div
             class="err"
             id="status-error"
