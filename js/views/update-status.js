@@ -58,7 +58,7 @@
         <form id="status-form">
 
           <label for="status">
-            اختاري الحالة الجديدة
+            اختر الحالة الجديدة
           </label>
 
           <select id="status" name="status" required>
