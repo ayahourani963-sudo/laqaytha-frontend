@@ -32,7 +32,7 @@ async function getConversations() {
 /** { id, reportTitle, withName, messages: [{ id, mine, text }] } */
 async function getConversation(id) {
   if (CONFIG.USE_MOCKS) return mock.get(id);
-  const d = await api.get(`/api/v1/messages/${id}/all`);
+  const d = App.unwrapData(await api.get(`/api/v1/messages/${id}/all`));
   const list = Array.isArray(d) ? d : pick(d, "messages", "items") ?? [];
   const known = [...App.claimsCache.values()].find((c) => String(c.conversationId) === String(id));
   return {

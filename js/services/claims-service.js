@@ -62,7 +62,7 @@ const submitAnswers = (claimId, answers) => {
    ===================================================================== */
 const pick = (o, ...keys) => { for (const k of keys) if (o?.[k] != null) return o[k]; return undefined; };
 const asList = (d) => Array.isArray(d) ? d
-  : pick(d, "claims", "items", "results", "received", "data") ?? [];
+  : pick(d, "claims", "items", "results", "received", "data") ?? []; return Array.isArray(arr) ? arr : []; };
 
 const STATUS_MAP = { approved: "accepted", accepted: "accepted", rejected: "rejected", declined: "rejected" };
 const normStatus = (s) => STATUS_MAP[String(s ?? "").toLowerCase()] ?? "pending";
@@ -109,7 +109,7 @@ async function getReportClaims(reportId) {
   const mine = (await loadClaims()).filter((c) => String(c.itemId) === String(reportId));
   const report = { id: reportId, title: mine[0]?.reportTitle ?? "", verificationQuestions: [] };
   await Promise.all(mine.map(async (c) => {
-    const d = await api.get(`/api/v1/claims/${c.id}/answers`);
+    const d = unwrapData(await api.get(`/api/v1/claims/${c.id}/answers`));
     const rows = pick(d, "answers", "verification_answers", "items") ?? (Array.isArray(d) ? d : []);
     c.answers = rows.map((r) => pick(r, "answer", "answer_text", "value") ?? "");
     if (!report.verificationQuestions.length)
