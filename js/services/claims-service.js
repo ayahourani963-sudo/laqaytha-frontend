@@ -61,8 +61,7 @@ const submitAnswers = (claimId, answers) => {
       وإن اختلفت عن Swagger فعدّلها في الدوال norm* فقط.
    ===================================================================== */
 const pick = (o, ...keys) => { for (const k of keys) if (o?.[k] != null) return o[k]; return undefined; };
-const asList = (d) => Array.isArray(d) ? d
-  : pick(d, "claims", "items", "results", "received", "data") ?? [];
+const asList = (raw) => { const d = unwrapData(raw); const arr = Array.isArray(d) ? d : pick(d, "claims", "items", "results", "received", "data") ?? []; return Array.isArray(arr) ? arr : []; };
 
 const STATUS_MAP = { approved: "accepted", accepted: "accepted", rejected: "rejected", declined: "rejected" };
 const normStatus = (s) => STATUS_MAP[String(s ?? "").toLowerCase()] ?? "pending";
@@ -85,7 +84,7 @@ function normClaim(c) {
 
 const claimsCache = new Map();           // claimId -> claim مُطبَّع (تستعمله صفحة الشات)
 async function loadClaims() {
-  const list = asList(await api.get("/claims/")).map(normClaim);
+  const list = asList(await api.get("/api/v1/claims/")).map(normClaim);
   list.forEach((c) => claimsCache.set(c.id, c));
   return list;
 }
@@ -109,7 +108,7 @@ async function getReportClaims(reportId) {
   const mine = (await loadClaims()).filter((c) => String(c.itemId) === String(reportId));
   const report = { id: reportId, title: mine[0]?.reportTitle ?? "", verificationQuestions: [] };
   await Promise.all(mine.map(async (c) => {
-    const d = await api.get(`/claims/${c.id}/answers`);
+    const d = unwrapData(await api.get(`/api/v1/claims/${c.id}/answers`));
     const rows = pick(d, "answers", "verification_answers", "items") ?? (Array.isArray(d) ? d : []);
     c.answers = rows.map((r) => pick(r, "answer", "answer_text", "value") ?? "");
     if (!report.verificationQuestions.length)
@@ -124,7 +123,7 @@ async function getReportClaims(reportId) {
 /** decision: "accepted" | "rejected" — يُرجع الطلب بعد التحديث */
 async function decideClaim(reportId, claimId, decision) {
   if (CONFIG.USE_MOCKS) return claims.decide(reportId, claimId, decision);
-  const res = await api.post(`/claims/${claimId}/respond`, { action: decision === "accepted" ? "accept" : "reject" });
+  const res = await api.post(`/api/v1/claims/${claimId}/respond`, { action: decision === "accepted" ? "accept" : "reject" });
   const prev = claimsCache.get(claimId) ?? { id: claimId, name: "", answers: [] };
   const updated = {
     ...prev, status: decision,
