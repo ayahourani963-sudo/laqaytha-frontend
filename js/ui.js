@@ -137,8 +137,9 @@ function thumbHtml(report, height = 110) {
 
 
 function reportTagsHtml(report) {
-  return `<span class="tag ${esc(report.kind)}">${esc(REPORT_KIND[report.kind])}</span> ` +
-         `<span class="tag st ${esc(report.status)}">${esc(REPORT_STATUS[report.status])}</span>`;
+  const kind = REPORT_KIND[report.kind] ? `<span class="tag ${esc(report.kind)}">${esc(REPORT_KIND[report.kind])}</span> ` : "";
+  const status = REPORT_STATUS[report.status] ? `<span class="tag st ${esc(report.status)}">${esc(REPORT_STATUS[report.status])}</span>` : "";
+  return kind + status;
 }
 
 /** بطاقة بلاغ تفتح صفحة التفاصيل. extraHtml: محتوى إضافي موثوق (مثل نسبة التطابق) */

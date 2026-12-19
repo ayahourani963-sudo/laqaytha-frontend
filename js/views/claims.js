@@ -63,7 +63,7 @@ async function renderDetails(container, reportId) {
       ? `<button class="btn" data-claim="${c.id}" data-decision="accepted">✅ قبول</button>
          <button class="btn line" data-claim="${c.id}" data-decision="rejected">❌ رفض</button>`
       : c.status === "accepted"
-        ? `<button class="btn" data-chat="${esc(c.name)}">💬 فتح المحادثة</button>` : "";
+        ? `<button class="btn" data-chat="${esc(c.name)}" data-conv="${esc(c.conversationId ?? "")}">💬 فتح المحادثة</button>` : "";
     return `
       <div class="card claim-card">
         <div class="cinfo">
@@ -91,7 +91,7 @@ async function renderDetails(container, reportId) {
         showToast(decision === "accepted" ? "تم القبول، يمكنك مراسلته الآن" : "تم رفض الطلب");
         draw();
       } else if (chatBtn) {
-        const { id } = await openConversation(reportId, chatBtn.dataset.chat);
+        const id = chatBtn.dataset.conv || (await openConversation(reportId, chatBtn.dataset.chat)).id;
         navigate(`/chat/${id}`);
       }
     } catch (err) {

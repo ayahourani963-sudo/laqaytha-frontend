@@ -51,19 +51,88 @@ const submitAnswers = (claimId, answers) => {
   return api.post(`${CLAIM_REQUESTS}/${encodeURIComponent(claimId)}/verification-answers/store`, { answers: list });
 };
 
+/* =====================================================================
+   المجموعة 5 — صفحة 15 (ربط حقيقي مع الباك اند)
+   مسارات Swagger المستعملة:
+     GET  /claims/                    قائمة طلبات المستخدم
+     GET  /claims/{claim_id}/answers  تفاصيل الطلب وإجابات المدّعي
+     POST /claims/{claim_id}/respond  قبول / رفض
+   ⚠️ أسماء الحقول داخل الردود أدناه مبنية على أسماء شائعة وتتحمّل عدة صيغ (pick)،
+      وإن اختلفت عن Swagger فعدّلها في الدوال norm* فقط.
+   ===================================================================== */
+const pick = (o, ...keys) => { for (const k of keys) if (o?.[k] != null) return o[k]; return undefined; };
+const asList = (d) => Array.isArray(d) ? d
+  : pick(d, "claims", "items", "results", "received", "data") ?? [];
+
+const STATUS_MAP = { approved: "accepted", accepted: "accepted", rejected: "rejected", declined: "rejected" };
+const normStatus = (s) => STATUS_MAP[String(s ?? "").toLowerCase()] ?? "pending";
+
+/** الباك اند → شكل الفرونت: { id, itemId, name, status, conversationId, reportTitle } */
+function normClaim(c) {
+  const item = pick(c, "item", "report") ?? {};
+  const claimant = pick(c, "claimant", "user", "requester") ?? {};
+  return {
+    id: pick(c, "id", "claim_id"),
+    itemId: pick(c, "item_id", "report_id") ?? item.id,
+    reportTitle: pick(item, "title", "name") ?? pick(c, "item_title", "title") ?? "",
+    name: pick(c, "claimant_name", "requester_name")
+      ?? ([claimant.first_name, claimant.last_name].filter(Boolean).join(" ") || pick(claimant, "full_name", "name")) ?? "مستخدم",
+    status: normStatus(pick(c, "status")),
+    conversationId: pick(c, "conversation_id") ?? c.conversation?.id ?? null,
+    answers: [],
+  };
+}
+
+const claimsCache = new Map();           // claimId -> claim مُطبَّع (تستعمله صفحة الشات)
+async function loadClaims() {
+  const list = asList(await api.get("/claims/")).map(normClaim);
+  list.forEach((c) => claimsCache.set(c.id, c));
+  return list;
+}
+
 /** بلاغات المستخدم التي عليها طلبات: [{ report, total, pending }] */
-const getClaimsOverview = () =>
-  CONFIG.USE_MOCKS ? claims.overview() : api.get("/claims");
+async function getClaimsOverview() {
+  if (CONFIG.USE_MOCKS) return claims.overview();
+  const byItem = new Map();
+  for (const c of await loadClaims()) {
+    if (!byItem.has(c.itemId)) byItem.set(c.itemId, { report: { id: c.itemId, title: c.reportTitle }, total: 0, pending: 0 });
+    const row = byItem.get(c.itemId);
+    row.total++;
+    if (c.status === "pending") row.pending++;
+  }
+  return [...byItem.values()];
+}
 
-/** يُرجع: { report, claims: [{ id, name, answers, status }] } */
-const getReportClaims = (reportId) =>
-  CONFIG.USE_MOCKS ? claims.forReport(reportId) : api.get(`/reports/${reportId}/claims`);
+/** يُرجع: { report, claims: [{ id, name, answers, status, conversationId }] } */
+async function getReportClaims(reportId) {
+  if (CONFIG.USE_MOCKS) return claims.forReport(reportId);
+  const mine = (await loadClaims()).filter((c) => String(c.itemId) === String(reportId));
+  const report = { id: reportId, title: mine[0]?.reportTitle ?? "", verificationQuestions: [] };
+  await Promise.all(mine.map(async (c) => {
+    const d = await api.get(`/claims/${c.id}/answers`);
+    const rows = pick(d, "answers", "verification_answers", "items") ?? (Array.isArray(d) ? d : []);
+    c.answers = rows.map((r) => pick(r, "answer", "answer_text", "value") ?? "");
+    if (!report.verificationQuestions.length)
+      report.verificationQuestions = rows.map((r) => pick(r, "question", "question_text", "label") ?? "");
+    const full = pick(d, "claim") ?? d;
+    c.status = normStatus(pick(full, "status") ?? c.status);
+    c.conversationId = pick(full, "conversation_id") ?? c.conversationId;
+  }));
+  return { report, claims: mine };
+}
 
-/** decision: "accepted" | "rejected" */
-const decideClaim = (reportId, claimId, decision) =>
-  CONFIG.USE_MOCKS
-    ? claims.decide(reportId, claimId, decision)
-    : api.patch(`/reports/${reportId}/claims/${claimId}`, { decision });
+/** decision: "accepted" | "rejected" — يُرجع الطلب بعد التحديث */
+async function decideClaim(reportId, claimId, decision) {
+  if (CONFIG.USE_MOCKS) return claims.decide(reportId, claimId, decision);
+  const res = await api.post(`/claims/${claimId}/respond`, { action: decision === "accepted" ? "accept" : "reject" });
+  const prev = claimsCache.get(claimId) ?? { id: claimId, name: "", answers: [] };
+  const updated = {
+    ...prev, status: decision,
+    conversationId: pick(res, "conversation_id") ?? res?.conversation?.id ?? prev.conversationId ?? null,
+  };
+  claimsCache.set(claimId, updated);
+  return updated;
+}
 
-Object.assign(App, { getVerification, submitAnswers, getClaimsOverview, getReportClaims, decideClaim });
+Object.assign(App, { claimsCache, getVerification, submitAnswers, getClaimsOverview, getReportClaims, decideClaim });
 })(window.App = window.App || {});

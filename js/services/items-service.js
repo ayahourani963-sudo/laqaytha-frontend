@@ -372,6 +372,7 @@
       : api.get(`/reports/${id}/matches`);
 
   function searchReports(filters = {}) {
+    if (CONFIG.USE_MOCKS || CONFIG.MOCK_ONLY?.search) return mock.search(filters);
     if (CONFIG.USE_MOCKS) return mock.search(filters);
 
     const params = new URLSearchParams();
