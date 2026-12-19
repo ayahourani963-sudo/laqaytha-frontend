@@ -131,13 +131,20 @@
           : ""
       }
 
-      <button
-        class="btn line"
-        type="button"
-        data-chat
-      >
-        💬 مراسلة
-      </button>
+      ${
+        r.kind === "found"
+          ? `
+            <button
+              class="btn line"
+              type="button"
+              data-chat
+            >
+              💬 مراسلة
+            </button>
+          `
+          : ""
+      }
+      
     `;
 
     // عرض تفاصيل البلاغ
