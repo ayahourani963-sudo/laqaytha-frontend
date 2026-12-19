@@ -1,4 +1,3 @@
-
 (function (App) {
   "use strict";
 
@@ -10,23 +9,33 @@
     return response?.data ?? response;
   }
 
+  const API_BASE_URL =
+    "https://lost-and-found-backend-ugf9.onrender.com";
 
+  // معالجة رابط الصورة وتحويله إلى رابط مباشر
+  function getImageUrl(value) {
+    if (!value) return null;
 
-const API_BASE_URL = "https://lost-and-found-backend-ugf9.onrender.com";
+    let path = String(value).trim();
 
-function getImageUrl(path) {
-  if (!path) return null;
+    // معالجة الرابط إذا وصل بصيغة Markdown
+    const markdownMatch = path.match(/^\[.*?\]\((https?:\/\/[^)]+)\)$/);
 
-  // إذا كان الرابط كاملاً نستخدمه كما هو
-  if (/^https?:\/\//i.test(path)) {
-    return path;
+    if (markdownMatch) {
+      path = markdownMatch[1].trim();
+    }
+
+    // إزالة أقواس زاوية محتملة
+    path = path.replace(/^<|>$/g, "");
+
+    // إذا كان الرابط كاملاً نعيده كما هو
+    if (/^https?:\/\//i.test(path)) {
+      return path;
+    }
+
+    // إذا كان مساراً نسبياً نضيف رابط الباك
+    return `${API_BASE_URL}/${path.replace(/^\/+/, "")}`;
   }
-
-  // تحويل المسار النسبي إلى رابط الباك
-  return `${API_BASE_URL}/${path.replace(/^\/+/, "")}`;
-}
-
-
 
   // تحويل بيانات البلاغ إلى صيغة الواجهة
   function normalizeItem(item, isOwner = false) {
@@ -34,10 +43,18 @@ function getImageUrl(path) {
 
     const firstImage = item.images?.[0];
 
+    // قد تصل الصورة كرابط نصي أو كائن يحتوي على image_path
+    const imagePath =
+      item.image_url ||
+      (typeof firstImage === "string"
+        ? firstImage
+        : firstImage?.image_path) ||
+      null;
+
     return {
       ...item,
 
-      // البلاغات العامة ليست ملكاً للمستخدم الحالي
+      // تحديد ملكية البلاغ
       isOwner,
 
       // توافق مع أسماء الواجهة الحالية
@@ -46,14 +63,12 @@ function getImageUrl(path) {
       place: item.location_address,
       date: item.event_date,
 
-      // الصورة القادمة من endpoint الجديد
-      image: getImageUrl(
-        item.image_url || firstImage?.image_path || null
-      ),
+      // معالجة رابط الصورة
+      image: getImageUrl(imagePath),
+
       updates: [],
     };
   }
-
 
   // التحقق من وجود جلسة تسجيل دخول
   function hasActiveSession() {
@@ -74,17 +89,9 @@ function getImageUrl(path) {
     const result = getResponseData(response);
     const items = result?.items ?? [];
 
-
     return items.map((item) => normalizeItem(item, true));
   }
 
-
-  // ------------------------------------------
-  // Backend الحقيقي
-  // ------------------------------------------
-
-  // 1. جلب البلاغات العامة مع الفلترة
-  
   // جلب البلاغات العامة والخاصة ودمجها
   async function getReports(kind = "all") {
     if (CONFIG.USE_MOCKS) {
@@ -101,6 +108,7 @@ function getImageUrl(path) {
     );
 
     const publicResult = getResponseData(publicResponse);
+
     const publicItems = (publicResult?.items ?? []).map(
       (item) => normalizeItem(item, false)
     );
@@ -133,8 +141,7 @@ function getImageUrl(path) {
     return Array.from(reportsMap.values());
   }
 
-
-  // 2. جلب بلاغ المستخدم
+  // جلب بلاغ المستخدم
   async function getMyItem(id) {
     const response = await api.get(
       `/api/v1/items/mine/${encodeURIComponent(id)}`
@@ -143,7 +150,7 @@ function getImageUrl(path) {
     return normalizeItem(getResponseData(response), true);
   }
 
-  // 3. تعديل البلاغ وإضافة صور جديدة اختيارياً
+  // تعديل البلاغ وإضافة صور جديدة اختيارياً
   async function updateMyItem(id, data) {
     const formData = new FormData();
 
@@ -187,7 +194,7 @@ function getImageUrl(path) {
     return normalizeItem(getResponseData(response), true);
   }
 
-  // 4. تغيير حالة البلاغ
+  // تغيير حالة البلاغ
   async function updateMyItemStatus(id, status) {
     const response = await api.patch(
       `/api/v1/items/mine/${encodeURIComponent(id)}/status`,
@@ -197,7 +204,7 @@ function getImageUrl(path) {
     return getResponseData(response);
   }
 
-  // 5. جلب المطابقات المحتملة
+  // جلب المطابقات المحتملة
   async function getMyItemMatches(id, filters = {}) {
     const params = new URLSearchParams();
 
@@ -251,9 +258,6 @@ function getImageUrl(path) {
     };
   }
 
-  
-  
-
   // جلب تفاصيل البلاغ حسب ملكيته
   async function getReport(id) {
     if (CONFIG.USE_MOCKS) {
@@ -285,68 +289,68 @@ function getImageUrl(path) {
     return normalizeItem(item, false);
   }
 
- 
-async function createReport(data) {
-  if (CONFIG.USE_MOCKS) {
-    return mock.create(data);
-  }
-
-  const endpoint =
-    data.kind === "lost"
-      ? "/api/v1/items/lost"
-      : data.kind === "found"
-        ? "/api/v1/items/found"
-        : null;
-
-  if (!endpoint) {
-    throw new Error("نوع البلاغ غير صحيح.");
-  }
-
-  const formData = new FormData();
-
-  const fields = {
-    title: data.title,
-    description: data.description,
-    category: data.category,
-    color_primary: data.color_primary ?? data.color,
-    governorate: data.governorate,
-    event_date: data.event_date ?? data.date,
-    location_address: data.location_address ?? data.place,
-    brand: data.brand,
-    color_secondary: data.color_secondary,
-    distinctive_marks: data.distinctive_marks,
-    latitude: data.latitude,
-    longitude: data.longitude,
-    event_date_end: data.event_date_end,
-  };
-
-  Object.entries(fields).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== "") {
-      formData.append(key, String(value));
+  // إنشاء بلاغ جديد
+  async function createReport(data) {
+    if (CONFIG.USE_MOCKS) {
+      return mock.create(data);
     }
-  });
 
-  const images = Array.isArray(data.images)
-    ? data.images
-    : data.image instanceof File
-      ? [data.image]
-      : [];
+    const endpoint =
+      data.kind === "lost"
+        ? "/api/v1/items/lost"
+        : data.kind === "found"
+          ? "/api/v1/items/found"
+          : null;
 
-  if (images.length === 0) {
-    throw new Error("يجب إضافة صورة واحدة على الأقل.");
+    if (!endpoint) {
+      throw new Error("نوع البلاغ غير صحيح.");
+    }
+
+    const formData = new FormData();
+
+    const fields = {
+      title: data.title,
+      description: data.description,
+      category: data.category,
+      color_primary: data.color_primary ?? data.color,
+      governorate: data.governorate,
+      event_date: data.event_date ?? data.date,
+      location_address: data.location_address ?? data.place,
+      brand: data.brand,
+      color_secondary: data.color_secondary,
+      distinctive_marks: data.distinctive_marks,
+      latitude: data.latitude,
+      longitude: data.longitude,
+      event_date_end: data.event_date_end,
+    };
+
+    Object.entries(fields).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== "") {
+        formData.append(key, String(value));
+      }
+    });
+
+    const images = Array.isArray(data.images)
+      ? data.images
+      : data.image instanceof File
+        ? [data.image]
+        : [];
+
+    if (images.length === 0) {
+      throw new Error("يجب إضافة صورة واحدة على الأقل.");
+    }
+
+    images.forEach((image) => {
+      formData.append("images", image);
+    });
+
+    const response = await api.post(endpoint, formData);
+    const result = getResponseData(response);
+
+    return normalizeItem(result?.item ?? result);
   }
 
-  images.forEach((image) => {
-    formData.append("images", image);
-  });
-
-  const response = await api.post(endpoint, formData);
-  const result = getResponseData(response);
-
-  return normalizeItem(result?.item ?? result);
-}
-
-
+  // الوظائف القديمة للمحافظة على توافق المشروع
   const updateReport = (id, data) =>
     CONFIG.USE_MOCKS
       ? mock.update(id, data)
@@ -379,6 +383,7 @@ async function createReport(data) {
     return api.get(`/reports/search?${params}`);
   }
 
+  // إتاحة الوظائف لبقية ملفات المشروع
   Object.assign(App, {
     getReports,
     getReport,
