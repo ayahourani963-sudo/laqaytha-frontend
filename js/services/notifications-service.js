@@ -36,17 +36,44 @@ function timeAgo(iso) {
   return date.toLocaleDateString("ar");
 }
 
+function translateNotification(n, type) {
+  const title = String(n.title || "").trim();
+  const body = String(n.body || "").trim();
+
+  // ترجمة إشعارات التطابقات
+  if (
+    type === "match" &&
+    title === "Potential match found"
+  ) {
+    return {
+      title: "تم العثور على تطابق محتمل",
+      text: "يوجد تطابق محتمل لأحد بلاغاتك.",
+    };
+  }
+
+  // إذا لم توجد ترجمة، نعرض النص الأصلي
+  return {
+    title,
+    text: body,
+  };
+}
+
 function toNotification(n) {
   const type = normalizeType(n);
+  const translated = translateNotification(n, type);
+
   return {
     id: n.id,
     type,
-    title: n.title,
-    text: n.body,
+    title: translated.title,
+    text: translated.text,
     time: timeAgo(n.created_at),
     unread: !n.is_read,
-    // إشعار "أجب عن أسئلة التحقق": notifiable_id = رقم طلب المطالبة (claim_request_id)
-    verifyId: type === "verify" ? n.notifiable_id ?? undefined : undefined,
+
+    // رقم طلب التحقق من الملكية
+    verifyId: type === "verify"
+      ? n.notifiable_id ?? undefined
+      : undefined,
   };
 }
 
