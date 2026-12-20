@@ -11,14 +11,43 @@ const mock = App.mocks.notifications;
 /* ---------- تحويل شكل الـ Back-end إلى شكل الواجهة ---------- */
 
 /** الـ Back-end لا يفلتر حسب النوع، فنُصنّف هنا (match | comment | msg | verify | other) */
+
+
 function normalizeType(n) {
   const type = String(n.type ?? "").toLowerCase();
   const target = `${type} ${String(n.notifiable_type ?? "").toLowerCase()}`;
-  if (/verif|question/.test(type)) return "verify";
+
+  if (type === "new_message") return "msg";
+
+  if (isVerificationReady(n) || isVerificationReview(n)) {
+    return "verify";
+  }
+
+  if (/verif|question/.test(target)) return "verify";
   if (/match/.test(target)) return "match";
   if (/comment/.test(target)) return "comment";
   if (/message|msg|chat|conversation/.test(target)) return "msg";
+
   return "other";
+}
+
+
+
+function isVerificationReady(n) {
+  return String(n.title || "").trim() ===
+    "New verification form waiting for your answer";
+}
+
+function isVerificationReview(n) {
+  return String(n.title || "").trim() ===
+    "Verification answers ready for review";
+}
+
+function isClaimApproved(n) {
+  return (
+    String(n.title || "").trim() === "Claim Approved" &&
+    String(n.notifiable_type || "").toLowerCase() === "claim"
+  );
 }
 
 /** "قبل ٥ دقائق" — الـ Back-end يرسل تاريخاً بدون منطقة زمنية أحياناً (UTC) */
@@ -36,46 +65,96 @@ function timeAgo(iso) {
   return date.toLocaleDateString("ar");
 }
 
+
 function translateNotification(n, type) {
   const title = String(n.title || "").trim();
   const body = String(n.body || "").trim();
 
-  // ترجمة إشعارات التطابقات
-  if (
-    type === "match" &&
-    title === "Potential match found"
-  ) {
+  if (title === "Potential match found") {
     return {
       title: "تم العثور على تطابق محتمل",
       text: "يوجد تطابق محتمل لأحد بلاغاتك.",
     };
   }
 
-  // إذا لم توجد ترجمة، نعرض النص الأصلي
+  if (String(n.type || "").toLowerCase() === "new_message") {
+    return {
+      title: "رسالة جديدة",
+      text: "لديك رسالة جديدة في إحدى محادثاتك.",
+    };
+  }
+
+  if (title === "New verification form waiting for your answer") {
+    return {
+      title: "استبيان التحقق جاهز",
+      text: "أعدّ صاحب البلاغ أسئلة للتحقق من ملكيتك للغرض. يرجى الإجابة عنها للمتابعة.",
+    };
+  }
+
+  if (title === "Verification answers ready for review") {
+    return {
+      title: "وصلت إجابات التحقق",
+      text: "أرسل صاحب المطالبة إجاباته عن أسئلة التحقق. يرجى مراجعتها لاتخاذ القرار بشأن طلب الملكية.",
+    };
+  }
+
+   if (title === "New Claim Request") {
+     return {
+      title: "طلب مطالبة ملكية جديد",
+      text: "تلقيت طلب مطالبة جديداً بملكية الغرض المنشور في بلاغك عن غرض تم العثور عليه.",
+    };
+  }
+
+if (title === "Claim Approved") {
   return {
-    title,
-    text: body,
+    title: "تمت الموافقة على طلب الملكية",
+    text: "تمت الموافقة على طلبك، وتم فتح قناة تواصل بينك وبين صاحب البلاغ.",
   };
 }
+
+
+  return { title, text: body };
+}
+
 
 function toNotification(n) {
   const type = normalizeType(n);
   const translated = translateNotification(n, type);
 
-  return {
-    id: n.id,
-    type,
-    title: translated.title,
-    text: translated.text,
-    time: timeAgo(n.created_at),
-    unread: !n.is_read,
+  const ready = isVerificationReady(n);
+  const review = isVerificationReview(n);
+  const approved = isClaimApproved(n);
 
-    // رقم طلب التحقق من الملكية
-    verifyId: type === "verify"
-      ? n.notifiable_id ?? undefined
+  return {
+  id: n.id,
+  type,
+  title: translated.title,
+  text: translated.text,
+  time: timeAgo(n.created_at),
+  unread: !n.is_read,
+  verifyId: ready
+    ? n.notifiable_id ?? n.claim_request_id
+    : undefined,
+  reviewAnswers: review,
+
+  claimApproved: approved,
+  claimId: (review || approved)
+    ? n.notifiable_id
+    : undefined,
+
+  conversationId:
+    String(n.type || "").toLowerCase() === "new_message"
+      ? n.notifiable_id
+      : undefined,
+
+  conversationIdApproved: approved
+    ? n.conversation_id
+    : String(n.type || "").toLowerCase() === "new_message"
+      ? n.notifiable_id
       : undefined,
   };
 }
+
 
 /* ---------- الدوال العامة ---------- */
 
