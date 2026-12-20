@@ -44,8 +44,12 @@ async function getConversation(id) {
 }
 
 const sendMessage = (id, text) =>
-  CONFIG.USE_MOCKS ? mock.send(id, text) : api.post(`/api/v1/messages/${id}/store`, { content: text });
-
+  CONFIG.USE_MOCKS
+    ? mock.send(id, text)
+    : api.post(
+        `/api/v1/messages/${id}/store`,
+        { body: text }
+      );
 /** يُرجع محادثة قائمة (رقمها يأتي من طلب المطالبة المقبول): { id } */
 async function openConversation(reportId, withName = "") {
   if (CONFIG.USE_MOCKS) return mock.open(reportId, withName);
