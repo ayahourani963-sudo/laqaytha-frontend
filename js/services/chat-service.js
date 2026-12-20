@@ -23,22 +23,60 @@ const normMessage = (m) => ({
 /** [{ id, reportId, reportTitle, withName, lastMessage }] */
 async function getConversations() {
   if (CONFIG.USE_MOCKS) return mock.list();
-  const all = await App.getClaimsOverview().then(() => [...App.claimsCache.values()]);
-  return all.filter((c) => c.conversationId).map((c) => ({
-    id: c.conversationId, reportId: c.itemId, reportTitle: c.reportTitle, withName: c.name, lastMessage: "",
-  }));
+
+  await App.getClaimsOverview();
+
+  const all = [...App.claimsCache.values()];
+
+  return all
+    .filter((c) => c.conversationId)
+    .map((c) => ({
+      id: c.conversationId,
+      reportId: c.itemId,
+      reportTitle: c.reportTitle,
+      withName: c.name,
+      lastMessage: c.latestMessage || "",
+      latestMessageAt: c.latestMessageAt || null,
+    }));
 }
 
 /** { id, reportTitle, withName, messages: [{ id, mine, text }] } */
 async function getConversation(id) {
   if (CONFIG.USE_MOCKS) return mock.get(id);
-  const d = App.unwrapData(await api.get(`/api/v1/messages/${id}/all`));
-  const list = Array.isArray(d) ? d : pick(d, "messages", "items") ?? [];
-  const known = [...App.claimsCache.values()].find((c) => String(c.conversationId) === String(id));
+
+  const d = App.unwrapData(
+    await api.get(`/api/v1/messages/${id}/all`)
+  );
+
+  const list = Array.isArray(d)
+    ? d
+    : pick(d, "messages", "items") ?? [];
+
+  const known = [...App.claimsCache.values()].find(
+    (c) => String(c.conversationId) === String(id)
+  );
+
   return {
     id,
-    reportTitle: pick(d, "item_title", "report_title") ?? known?.reportTitle ?? "",
-    withName: pick(d, "other_user_name", "with_name") ?? known?.name ?? "",
+
+    reportTitle:
+      pick(d, "item_title", "report_title") ??
+      known?.reportTitle ??
+      "",
+
+    withName:
+      pick(d, "other_user_name", "with_name") ??
+      known?.name ??
+      "",
+
+    lastMessage:
+      known?.latestMessage ??
+      "",
+
+    latestMessageAt:
+      known?.latestMessageAt ??
+      null,
+
     messages: list.map(normMessage),
   };
 }
