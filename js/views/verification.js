@@ -20,7 +20,10 @@ async function render(container, { id }) {
     return;
   }
 
-  const { report, claim, questions, answered = [] } = data;
+  const report = data.report ?? data.item ?? null;
+  const claim = data.claim ?? { id: data.claim_request_id ?? id };
+  const questions = data.questions ?? data.unanswered_questions ?? [];
+  const answered = data.answered ?? data.answered_questions ?? [];
 
   // لا أسئلة متبقية = أجاب المستخدم سابقاً
   if (!questions.length) return showDone(container, "أجبت عن جميع الأسئلة سابقاً");
