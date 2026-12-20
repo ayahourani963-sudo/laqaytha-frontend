@@ -81,19 +81,27 @@ const asList = (raw) => {
 
   if (Array.isArray(d)) return d;
 
-  if (Array.isArray(d?.incoming_claims) ||
+  const incoming = Array.isArray(d?.incoming_claims)
+    ? d.incoming_claims.map(c => ({
+        ...c,
+        claimDirection: "incoming",
+      }))
+    : [];
+
+  const outgoing = Array.isArray(d?.outgoing_claims)
+    ? d.outgoing_claims.map(c => ({
+        ...c,
+        claimDirection: "outgoing",
+      }))
+    : [];
+
+  if (incoming.length || outgoing.length ||
+      Array.isArray(d?.incoming_claims) ||
       Array.isArray(d?.outgoing_claims)) {
-    return [
-      ...(Array.isArray(d.incoming_claims) ? d.incoming_claims : []),
-      ...(Array.isArray(d.outgoing_claims) ? d.outgoing_claims : []),
-    ];
+    return [...incoming, ...outgoing];
   }
 
-  if (Array.isArray(d?.claims)) return d.claims;
-  if (Array.isArray(d?.items)) return d.items;
-  if (Array.isArray(d?.results)) return d.results;
-
-  return [];
+  return d?.claims ?? d?.items ?? d?.results ?? [];
 };
 
 const STATUS_MAP = {
@@ -108,17 +116,58 @@ const normStatus = (s) =>
 
 /** تحويل بيانات الباك إلى الشكل المستخدم في الواجهة */
 function normClaim(c) {
+  const isOutgoing = c.claimDirection === "outgoing";
+
   return {
     id: pick(c, "claim_id", "id"),
-    claimRequestId: c.claim_request_id ?? c.claim_request?.id ?? c.request_id ?? c.claim_id ?? c.id,
-    itemId: pick(c, "found_item_id", "item_id", "report_id") ?? c.found_item?.id ?? c.item?.id,
-    reportTitle: pick(c, "item_title", "title") ?? "",
-    name: pick(c, "claimant_name", "requester_name", "full_name") ?? "مستخدم",
+
+    claimRequestId:
+      c.claim_request_id ??
+      c.claim_request?.id ??
+      c.request_id ??
+      c.claim_id ??
+      c.id,
+
+    itemId:
+      pick(c, "found_item_id", "item_id", "report_id") ??
+      c.found_item?.id ??
+      c.item?.id,
+
+    reportTitle:
+      pick(c, "item_title", "title") ??
+      c.found_item?.title ??
+      c.item?.title ??
+      "",
+
+    claimantName: c.claimant_name ?? "",
+    ownerName: c.owner_name ?? "",
+
+    // عرض اسم الطرف الآخر وليس اسم المستخدم الحالي
+    name: isOutgoing
+      ? c.owner_name ?? "مستخدم"
+      : c.claimant_name ?? "مستخدم",
+
     message: pick(c, "claimant_message") ?? "",
+
+    latestMessage: c.latest_message ?? "",
+    latestMessageAt: c.latest_message_at ?? null,
+
     status: normStatus(pick(c, "status")),
-    conversationId: pick(c, "conversation_id") ?? c.conversation?.id ?? null,
+
+    conversationId:
+      pick(c, "conversation_id") ??
+      c.conversation?.id ??
+      null,
+
     answers: [],
-    verification: c.verification_form ?? c.verification ?? (c.verification_form_id || c.has_verification_form ? { id: c.verification_form_id ?? null } : null),
+
+    verification:
+      c.verification_form ??
+      c.verification ??
+      (c.verification_form_id || c.has_verification_form
+        ? { id: c.verification_form_id ?? null }
+        : null),
+
     canDecide: false,
   };
 }
