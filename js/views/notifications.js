@@ -59,8 +59,23 @@ async function render(container) {
 function itemHtml(n) {
   const type = NOTIFICATION_TYPES[n.type] ?? { icon: n.type === "verify" ? "📝" : "🔔" };
   // إشعار طلب التحقق ينقل المستخدم لصفحة الإجابة عن الأسئلة (04)
-  const action = n.verifyId
-    ? `<a class="btn small" href="#/verification/${encodeURIComponent(n.verifyId)}">أجب عن أسئلة التحقق</a>`
+  
+const action = n.verifyId
+  ? `<a class="btn small"
+       href="#/verification/${encodeURIComponent(n.verifyId)}">
+       أجب عن أسئلة التحقق
+     </a>`
+
+  : n.reviewAnswers
+    ? `<a class="btn small"
+         href="#/claims/review/${encodeURIComponent(n.claimId)}">
+         مراجعة إجابات التحقق
+       </a>`
+
+  : n.claimApproved && n.conversationId
+  ? `<a class="btn small" href="#/chat/${encodeURIComponent(n.conversationId)}">💬 فتح المحادثة</a>`
+  : n.conversationId
+    ? `<a class="btn small" href="#/chat/${encodeURIComponent(n.conversationId)}">💬 فتح المحادثة</a>`
     : "";
   return `
     <div class="nt ${n.unread ? "unread" : ""}" data-id="${esc(n.id)}">
