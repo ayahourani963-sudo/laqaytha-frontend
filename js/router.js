@@ -42,6 +42,7 @@ const routes = [
   { path: "/search", view: search },                              // 13
   { path: "/support", view: support },                            // 14
   { path: "/claims", view: claims },                              // 15 (list)
+  { path: "/claims/review/:reviewId", view: claims },             // مراجعة إجابات التحقق
   { path: "/claims/:id", view: claims },                          // 15 (details)
   { path: "/chat", view: chat },                                  // 16 (list)
   { path: "/chat/:id", view: chat },                              // 16 (conversation)
