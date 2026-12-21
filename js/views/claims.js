@@ -211,7 +211,7 @@ if (c.status === "pending") {
         <button
           class="btn"
           type="button"
-          data-claim="${c.id}"
+          data-claim-id="${c.id}"
           data-decision="accepted"
         >
           ✅ تأكيد صحة الإجابات وقبول المطالبة
@@ -220,7 +220,7 @@ if (c.status === "pending") {
         <button
           class="btn line"
           type="button"
-          data-claim="${c.id}"
+          data-claim-id="${c.id}"
           data-decision="rejected"
         >
           ❌ الإجابات غير صحيحة ورفض المطالبة
