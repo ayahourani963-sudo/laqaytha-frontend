@@ -62,7 +62,7 @@ function render(container) {
       try {
         setSession(await logIn({ email, password: p.password }));
         showToast("تم تفعيل حسابك 🎉");
-        return navigate("/notifications");
+        return navigate("/rerorts");
       } catch { /* نكمل لصفحة الدخول */ }
     }
     showToast("تم تفعيل حسابك، سجّل الدخول للمتابعة");
